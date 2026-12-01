@@ -10,7 +10,7 @@
 #
 # What it does:
 #   1. Ensures Node.js 22, cage (+ wlr-randr), and Google Chrome are present
-#   2. Builds the app in APP_DIR and assembles .next/standalone in place
+#   2. Builds and assembles a separate release in APP_DIR
 #   3. Installs/enables luke2-web.service (system unit, runs as DEVICE_USER)
 #   4. Installs/enables luke2-kiosk.service: boots cage on tty5 (the
 #      Ctrl+Alt+F5 console) with ~/kiosk.sh as its client
@@ -97,21 +97,45 @@ if ! command -v google-chrome >/dev/null; then
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Build + assemble the standalone bundle (in APP_DIR, no /opt copy)
+# 2. Build + assemble a separate standalone release
 # ---------------------------------------------------------------------------
-log "Building the app in ${APP_DIR}"
-npm --prefix "${APP_DIR}" ci
-npm --prefix "${APP_DIR}" run build
+RELEASES_DIR="${APP_DIR}/.releases"
+mkdir -p "${RELEASES_DIR}"
+BUILD_DIR="$(mktemp -d "${RELEASES_DIR}/.build.XXXXXX")"
+CURRENT_LINK=""
+cleanup() {
+  [[ -z ${BUILD_DIR} ]] || rm -rf "${BUILD_DIR}"
+  [[ -z ${CURRENT_LINK} ]] || rm -f "${CURRENT_LINK}"
+}
+trap cleanup EXIT
+
+log "Preparing a separate build in ${BUILD_DIR}"
+tar -C "${APP_DIR}" \
+  --exclude='./.git' \
+  --exclude='./node_modules' \
+  --exclude='./.next' \
+  --exclude='./.releases' \
+  -cf - . | tar -C "${BUILD_DIR}" -xf -
+npm --prefix "${BUILD_DIR}" ci
+npm --prefix "${BUILD_DIR}" run build
 
 # Make the standalone build self-contained: static assets + public files
 # must be copied into .next/standalone (Next.js standalone layout).
-STANDALONE_DIR="${APP_DIR}/.next/standalone"
+STANDALONE_DIR="${BUILD_DIR}/.next/standalone"
 log "Assembling standalone bundle in ${STANDALONE_DIR}"
-# rm first: cp -r INTO an existing dir would nest public/public on re-runs
-rm -rf "${STANDALONE_DIR}/public" "${STANDALONE_DIR}/.next/static"
-cp -r "${APP_DIR}/public" "${STANDALONE_DIR}/public"
+cp -r "${BUILD_DIR}/public" "${STANDALONE_DIR}/public"
 mkdir -p "${STANDALONE_DIR}/.next"
-cp -r "${APP_DIR}/.next/static" "${STANDALONE_DIR}/.next/static"
+cp -r "${BUILD_DIR}/.next/static" "${STANDALONE_DIR}/.next/static"
+
+# Publish the completed release by atomically replacing the service's link.
+RELEASE_DIR="${RELEASES_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+mv "${STANDALONE_DIR}" "${RELEASE_DIR}"
+rm -rf "${BUILD_DIR}"
+BUILD_DIR=""
+CURRENT_LINK="${RELEASES_DIR}/.current.$$"
+ln -s "${RELEASE_DIR}" "${CURRENT_LINK}"
+mv -Tf "${CURRENT_LINK}" "${RELEASES_DIR}/current"
+CURRENT_LINK=""
 
 # Persistent data dirs (photos + trivia scores survive rebuilds)
 install -d -o "${DEVICE_USER}" -g "$(id -gn "${DEVICE_USER}")" \
