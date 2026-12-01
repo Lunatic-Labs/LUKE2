@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { SceneFrame } from "@/components/SceneFrame";
 import type { SceneComponentProps } from "@/features/kiosk/types";
 import { toKioskVideo, type KioskVideo } from "./videos";
+import { VideoProgress } from "./VideoProgress";
+import { wrapIndex } from "@/features/kiosk/wrapIndex";
 
 /**
  * L.U.K.E. Video Player
@@ -80,8 +82,8 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
 
   const count = videos.length;
   const current = videos[index];
-  const previous = videos[(index - 1 + count) % count];
-  const next = videos[(index + 1) % count];
+  const previous = videos[wrapIndex(index, -1, count)];
+  const next = videos[wrapIndex(index, 1, count)];
   const failed = failedFile === current.file;
 
   // Keep the kiosk awake while a visitor watches a video they chose.
@@ -100,7 +102,7 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
         video.play()?.catch(() => setPlaying(false));
       }
     } else {
-      setIndex((i) => (i + step + count) % count);
+      setIndex((i) => wrapIndex(i, step, count));
     }
   }
 
@@ -157,6 +159,7 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
             </span>
           ) : (
             // The key remounts the element on change, so each video starts from the beginning.
+          <>
             <video
               key={current.file}
               ref={videoRef}
@@ -172,6 +175,7 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
               }}
               className="h-full w-full object-contain"
             />
+          </>
           )}
 
           {!playing && !failed ? (
@@ -181,6 +185,17 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
             </span>
           ) : null}
         </button>
+
+          {!failed ? (
+          <VideoProgress
+            key={`progress-${current.file}`}
+            videoRef={videoRef}
+            onSeek={() => {
+              handle.reportActivity();
+              setAutoplaying(false);
+            }}
+          />
+        ) : null}
 
         <ThumbnailButton label="Next" video={next} direction="down" onClick={() => changeVideo(1)} />
       </div>
