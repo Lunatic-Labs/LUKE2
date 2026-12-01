@@ -70,6 +70,13 @@ if [[ ${need_node} == true ]]; then
   apt-get install -y -qq nodejs
 fi
 
+# Also required by luke2-kiosk.service's readiness check.
+if ! command -v curl >/dev/null; then
+  log "Installing curl"
+  apt-get update -qq
+  apt-get install -y -qq curl
+fi
+
 # cage: the Wayland kiosk compositor. wlr-randr: kiosk.sh uses it to rotate
 # the display.
 if ! command -v cage >/dev/null || ! command -v wlr-randr >/dev/null; then
