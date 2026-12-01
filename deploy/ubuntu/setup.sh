@@ -185,7 +185,7 @@ fi
 log "Disabling getty TTY logins (tty1-tty6)"
 systemctl mask getty-static.service 2>/dev/null || true
 for tty in 1 2 3 4 5 6; do
-  systemctl disable "getty@tty${tty}.service" 2>/dev/null || true
+  systemctl mask "getty@tty${tty}.service" "autovt@tty${tty}.service"
 done
 
 log "All done. Reboot to test: the machine should boot straight into cage"
