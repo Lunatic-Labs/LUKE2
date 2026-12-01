@@ -9,7 +9,7 @@
 # called from, and the boot services don't depend on any cwd.
 #
 # What it does:
-#   1. Ensures Node.js 24, cage (+ wlr-randr), and Google Chrome are present
+#   1. Ensures Node.js 22, cage (+ wlr-randr), and Google Chrome are present
 #   2. Builds the app in APP_DIR and assembles .next/standalone in place
 #   3. Installs/enables luke2-web.service (system unit, runs as DEVICE_USER)
 #   4. Installs/enables luke2-kiosk.service: boots cage on tty5 (the
@@ -58,15 +58,15 @@ log() { echo "==> $*"; }
 # 1. Packages
 # ---------------------------------------------------------------------------
 need_node=true
-if command -v node >/dev/null && [[ $(node -v) =~ ^v24\. ]]; then
+if command -v node >/dev/null && [[ $(node -v) =~ ^v22\. ]]; then
   need_node=false
 fi
 
 if [[ ${need_node} == true ]]; then
-  log "Installing Node.js 24 (NodeSource)"
+  log "Installing Node.js 22 (NodeSource)"
   apt-get update -qq
   apt-get install -y -qq ca-certificates curl gnupg
-  curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y -qq nodejs
 fi
 
@@ -140,7 +140,7 @@ systemctl enable luke2-kiosk.service
 # Canonical contents: screen rotation for the kiosk display, then Chrome in
 # kiosk mode. Must match the file on the device exactly.
 EXPECTED_KIOSK_SH='#!/bin/bash
-
+#Remember to also update the kiosk section of setup.sh
 sleep 1
 wlr-randr --output HDMI-A-1 --scale 2 --transform 90 > /tmp/rotate.log 2>&1
 exec google-chrome --kiosk --ozone-platform=wayland --no-first-run --password-store=basic http://127.0.0.1:3000
