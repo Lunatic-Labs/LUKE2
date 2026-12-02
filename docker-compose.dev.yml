@@ -1,6 +1,6 @@
 services:
   web:
-    image: node:24-alpine
+    image: node:22-alpine
     working_dir: /app
     # `npm run dev` listens on 127.0.0.1 only, which inside a container would
     # shut out the port mapping below, so listen on every container interface

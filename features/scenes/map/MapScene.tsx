@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { SceneFrame } from "@/components/SceneFrame";
 import { useKioskOptions } from "@/features/kiosk/options-context";
@@ -40,6 +40,7 @@ export function MapScene({ handle }: SceneComponentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mapBox, setMapBox] = useState({ width: 0, height: 0 });
+  const selected = selectedId ? CAMPUS_PLACES.find((place) => place.id === selectedId) : undefined;
 
   useEffect(
     () => () => {
@@ -67,7 +68,7 @@ export function MapScene({ handle }: SceneComponentProps) {
     const observer = new ResizeObserver(measure);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [showKey]);
+  }, [view]);
 
   function handleMapClick(event: React.MouseEvent<HTMLDivElement>) {
     handle.reportActivity();
@@ -90,25 +91,25 @@ export function MapScene({ handle }: SceneComponentProps) {
     // on_key_button_click(): selecting a name on the Key screen chooses that
     // building and switches back to the map with it highlighted.
     handle.reportActivity();
-    setSelected(building);
-    setShowKey(false);
+    setSelectedId(placeId);
+    setView("map");
   }
 
   return (
     <SceneFrame>
       <div className="flex items-center justify-between gap-2 px-4 py-2">
         <p className="text-sm text-zinc-500">
-          {showKey ? "Tap a building to find it on the map" : "Touch a building to display"}
+          {view === "find" ? "Tap a building to find it on the map" : "Touch a building to display"}
         </p>
         <button
           type="button"
           onClick={() => {
             handle.reportActivity();
-            setShowKey((current) => !current);
+            setView((current) => (current === "find" ? "map" : "find"));
           }}
           className="rounded-full border border-[var(--luke-purple)] px-4 py-1 text-sm font-medium text-[var(--luke-purple)]"
         >
-          {showKey ? "Map" : "Key"}
+          {view === "find" ? "Map" : "Key"}
         </button>
       </div>
 
