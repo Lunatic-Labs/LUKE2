@@ -65,12 +65,21 @@ export interface CampusPlace {
   aliases: string[];
   /** Departments in this place, written as the detail card should show them. */
   departments?: string[];
-  map: { x: number; y: number };
+  map: {
+    x: number;
+    y: number;
+    footprint?: MapPoint[];
+  };
   /** Real-world position of the place's centre. */
   geo: { lat: number; lng: number };
   entrances?: Entrance[];
   /** Path under `public/` to a photo of the main entrance. Deferred; unset for now. */
   photo?: string;
+}
+
+export interface MapPoint {
+  x: number;
+  y: number;
 }
 
 /** A door visitors can use to get into a place. */
@@ -210,6 +219,18 @@ export function validatePlaces(places: CampusPlace[]): string[] {
 
     if (!isFraction(place.map?.x) || !isFraction(place.map?.y)) {
       problems.push(`${where}: map x and y must be numbers from 0 to 1`);
+    }
+
+    if (place.map?.footprint !== undefined) {
+      if (!Array.isArray(place.map.footprint) || place.map.footprint.length < 3) {
+        problems.push(`${where}: map footprint must have at least 3 points`);
+      } else if (
+        place.map.footprint.some(
+          (point) => !isFraction(point?.x) || !isFraction(point?.y),
+        )
+      ) {
+        problems.push(`${where}: map footprint points must be numbers from 0 to 1`);
+      }
     }
 
     if (!isOnCampus(place.geo)) {

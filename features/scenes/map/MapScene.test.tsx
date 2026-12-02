@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { DEFAULT_OPTIONS } from "@/features/kiosk/options";
 import { KioskOptionsContext } from "@/features/kiosk/options-context";
 import type { SceneHandle } from "@/features/kiosk/types";
-import { CAMPUS_BUILDINGS, MAP_ASPECT_RATIO } from "./buildings";
+import { CAMPUS_BUILDINGS, CAMPUS_PLACES, MAP_ASPECT_RATIO } from "./buildings";
 import { KIOSKS } from "./kiosks";
 import { MapScene } from "./MapScene";
 
@@ -114,6 +114,39 @@ describe("MapScene", () => {
     tapMap(0.99, 0.99);
 
     expect(selectionBanner()).not.toBeInTheDocument();
+  });
+
+  it("shows a hint when a tap misses every traced outline and nearby marker", () => {
+    renderScene();
+
+    tapMap(0.99, 0.99);
+
+    expect(screen.getByRole("status")).toHaveTextContent("No place found there");
+  });
+
+  it("selects and draws a place footprint when it is tapped", () => {
+    const library = CAMPUS_PLACES.find((place) => place.id === "beaman-library");
+    if (!library) throw new Error("Beaman Library is missing from place data");
+    const originalFootprint = library.map.footprint;
+    library.map.footprint = [
+      { x: 0.4, y: 0.4 },
+      { x: 0.6, y: 0.4 },
+      { x: 0.6, y: 0.6 },
+      { x: 0.4, y: 0.6 },
+    ];
+
+    try {
+      renderScene();
+      tapMap(0.5, 0.5);
+
+      expect(selectionBanner()).toHaveTextContent(library.name);
+      expect(document.querySelector("polygon")).toHaveAttribute(
+        "points",
+        "0.4,0.4 0.6,0.4 0.6,0.6 0.4,0.6",
+      );
+    } finally {
+      library.map.footprint = originalFootprint;
+    }
   });
 
   it("lists every building on the Key screen", () => {
