@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { SceneFrame } from "@/components/SceneFrame";
 import { OnScreenSearchKeyboard } from "@/components/OnScreenSearchKeyboard";
@@ -8,12 +8,14 @@ import { useKioskOptions } from "@/features/kiosk/options-context";
 import type { SceneComponentProps } from "@/features/kiosk/types";
 import {
   CAMPUS_BUILDINGS,
+  CAMPUS_PLACES,
   findNearestBuilding,
   fitToAspectRatio,
   MAP_ASPECT_RATIO,
-  type CampusBuilding,
 } from "./buildings";
-import { kioskLocation } from "./kiosks";
+import { DetailCard } from "./DetailCard";
+import { FindScreen } from "./FindScreen";
+import { MapOverlay } from "./MapOverlay";
 
 /**
  * "You Are Here" campus map.
@@ -22,11 +24,14 @@ import { kioskLocation } from "./kiosks";
  * `LUJustMap.jpg` map, tapping selects the nearest building within a combined
  * offset threshold (`findNearestBuilding`, not a precise hit), the
  * `markerTransparent.png` pin fixed at the active kiosk's location (see
- * `kiosks.ts`), and a Key
- * toggle that swaps to the legend. See `buildings.ts` for why the building
- * coordinates were re-measured from the image rather than ported from
- * `MapButtons.pde` directly, and why the Key screen is a tappable list here
- * rather than hit-regions over `LUKey.jpg`, as upstream drew it.
+ * `kiosks.ts`), and a Key toggle that swaps to the legend. See `buildings.ts`
+ * for why the building coordinates were re-measured from the image rather than
+ * ported from `MapButtons.pde` directly, and why the Key screen is a tappable
+ * list here rather than hit-regions over `LUKey.jpg`, as upstream drew it.
+ *
+ * This component only holds which place is selected and which view is showing.
+ * The Find screen, what's drawn on the map and the detail card are their own
+ * components, so the Step 2 tracks can each work in a separate file.
  *
  * `MapAIScene.pde` (an AI-directions variant) is dead code upstream — every
  * call site in `MapScene.pde` that would reach it is commented out — so it
@@ -68,7 +73,7 @@ export function MapScene({ handle }: SceneComponentProps) {
     const observer = new ResizeObserver(measure);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [showKey]);
+  }, [view]);
 
   function handleMapClick(event: React.MouseEvent<HTMLDivElement>) {
     handle.reportActivity();
@@ -77,15 +82,15 @@ export function MapScene({ handle }: SceneComponentProps) {
     const x = (event.clientX - bounds.left) / bounds.width;
     const y = (event.clientY - bounds.top) / bounds.height;
 
-    setSelected(findNearestBuilding(CAMPUS_BUILDINGS, x, y));
+    setSelectedId(findNearestBuilding(CAMPUS_BUILDINGS, x, y)?.id ?? null);
   }
 
-  function selectFromKey(building: CampusBuilding) {
-    // on_key_button_click(): selecting a name on the Key screen chooses that
-    // building and switches back to the map with it highlighted.
+  function selectFromFind(placeId: string) {
+    // on_key_button_click(): choosing a place switches back to the map with it
+    // highlighted.
     handle.reportActivity();
-    setSelected(building);
-    setShowKey(false);
+    setSelectedId(placeId);
+    setView("map");
   }
 
   function selectFromSearch(building: CampusBuilding) {
@@ -99,7 +104,7 @@ export function MapScene({ handle }: SceneComponentProps) {
     <SceneFrame>
       <div className="flex items-center justify-between gap-2 px-4 py-2">
         <p className="text-sm text-zinc-500">
-          {showKey ? "Tap a building to find it on the map" : "Touch a building to display"}
+          {view === "find" ? "Tap a building to find it on the map" : "Touch a building to display"}
         </p>
         <button
           type="button"
@@ -110,24 +115,12 @@ export function MapScene({ handle }: SceneComponentProps) {
           }}
           className="rounded-full border border-[var(--luke-purple)] px-4 py-1 text-sm font-medium text-[var(--luke-purple)]"
         >
-          {showKey ? "Map" : "Key"}
+          {view === "find" ? "Map" : "Key"}
         </button>
       </div>
 
-      {showKey ? (
-        <ul className="flex-1 space-y-1 overflow-y-auto px-4 pb-4">
-          {CAMPUS_BUILDINGS.map((building) => (
-            <li key={building.id}>
-              <button
-                type="button"
-                onClick={() => selectFromKey(building)}
-                className="w-full border-b border-zinc-100 py-2 text-left font-medium text-[var(--luke-purple)]"
-              >
-                {building.name}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {view === "find" ? (
+        <FindScreen onSelect={selectFromFind} />
       ) : (
         <>
           <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden bg-zinc-50">
