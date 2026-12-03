@@ -7,7 +7,7 @@ After=network-online.target
 Type=simple
 User=lukeuser
 # setup.sh atomically points current at a completed standalone release.
-WorkingDirectory=/home/lukeuser/Desktop/L.U.K.E./L.U.K.E/LUKE2/.releases/current
+WorkingDirectory=/home/lukeuser/luke2/.releases/current
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOSTNAME=127.0.0.1
