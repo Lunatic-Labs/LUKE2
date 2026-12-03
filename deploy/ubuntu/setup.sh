@@ -36,7 +36,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" # for the unit files
 # ---------------------------------------------------------------------------
 DEVICE_USER="${LUKE2_DEVICE_USER:-lukeuser}"
 DEVICE_HOME="$(getent passwd "${DEVICE_USER}" | cut -d: -f6)"
-APP_DIR="${LUKE2_APP_DIR:-${DEVICE_HOME}/Desktop/L.U.K.E./L.U.K.E/LUKE2}"
+APP_DIR="${LUKE2_APP_DIR:-${DEVICE_HOME}/luke2}"
 DATA_DIR="${DEVICE_HOME}/luke2-data"       # camera photos + trivia scores
 KIOSK_SH="${DEVICE_HOME}/kiosk.sh"         # cage's client script
 
