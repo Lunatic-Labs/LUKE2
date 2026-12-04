@@ -6,31 +6,25 @@ import { SceneFrame } from "@/components/SceneFrame";
 import { useKioskOptions } from "@/features/kiosk/options-context";
 import type { SceneComponentProps } from "@/features/kiosk/types";
 import {
-  CAMPUS_BUILDINGS,
   CAMPUS_PLACES,
-  findNearestBuilding,
   fitToAspectRatio,
   MAP_ASPECT_RATIO,
+  type CampusPlace,
 } from "./buildings";
-import { DetailCard } from "./DetailCard";
-import { FindScreen } from "./FindScreen";
-import { MapOverlay } from "./MapOverlay";
+import { findPlaceAtPoint } from "./footprints";
+import { kioskLocation } from "./kiosks";
 
 /**
  * "You Are Here" campus map.
  *
  * Ported from `src/luke_java/MapScene.pde` + `MapButtons.pde`: the real
- * `LUJustMap.jpg` map, tapping selects the nearest building within a combined
- * offset threshold (`findNearestBuilding`, not a precise hit), the
- * `markerTransparent.png` pin fixed at the active kiosk's location (see
- * `kiosks.ts`), and a Key toggle that swaps to the legend. See `buildings.ts`
- * for why the building coordinates were re-measured from the image rather than
- * ported from `MapButtons.pde` directly, and why the Key screen is a tappable
- * list here rather than hit-regions over `LUKey.jpg`, as upstream drew it.
- *
- * This component only holds which place is selected and which view is showing.
- * The Find screen, what's drawn on the map and the detail card are their own
- * components, so the Step 2 tracks can each work in a separate file.
+ * `LUJustMap.jpg` map, tapping selects a traced building footprint or a
+ * nearby untraced place marker, the `markerTransparent.png` pin fixed at the
+ * active kiosk's location (see `kiosks.ts`), and a Key toggle that swaps to
+ * the legend. See `buildings.ts` for why the building
+ * coordinates were re-measured from the image rather than ported from
+ * `MapButtons.pde` directly, and why the Key screen is a tappable list here
+ * rather than hit-regions over `LUKey.jpg`, as upstream drew it.
  *
  * `MapAIScene.pde` (an AI-directions variant) is dead code upstream — every
  * call site in `MapScene.pde` that would reach it is commented out — so it
@@ -38,11 +32,22 @@ import { MapOverlay } from "./MapOverlay";
  */
 export function MapScene({ handle }: SceneComponentProps) {
   const { kioskId } = useKioskOptions();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [view, setView] = useState<"map" | "find">("map");
+  // Memoized so an unknown id warns once, not on every tap.
+  const kiosk = useMemo(() => kioskLocation(kioskId), [kioskId]);
+  const [selected, setSelected] = useState<CampusPlace | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const [showTapHint, setShowTapHint] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mapBox, setMapBox] = useState({ width: 0, height: 0 });
   const selected = selectedId ? CAMPUS_PLACES.find((place) => place.id === selectedId) : undefined;
+
+  useEffect(
+    () => () => {
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    },
+    [],
+  );
 
   // The map's own rendered rectangle within the (possibly differently-shaped)
   // scene area — letterboxed to MAP_ASPECT_RATIO rather than stretched.
@@ -72,12 +77,19 @@ export function MapScene({ handle }: SceneComponentProps) {
     const x = (event.clientX - bounds.left) / bounds.width;
     const y = (event.clientY - bounds.top) / bounds.height;
 
-    setSelectedId(findNearestBuilding(CAMPUS_BUILDINGS, x, y)?.id ?? null);
+    const place = findPlaceAtPoint(CAMPUS_PLACES, { x, y }, mapBox);
+    setSelected(place);
+    setShowTapHint(!place);
+
+    if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    if (!place) {
+      hintTimerRef.current = setTimeout(() => setShowTapHint(false), 2500);
+    }
   }
 
-  function selectFromFind(placeId: string) {
-    // on_key_button_click(): choosing a place switches back to the map with it
-    // highlighted.
+  function selectFromKey(building: CampusPlace) {
+    // on_key_button_click(): selecting a name on the Key screen chooses that
+    // building and switches back to the map with it highlighted.
     handle.reportActivity();
     setSelectedId(placeId);
     setView("map");
@@ -101,8 +113,20 @@ export function MapScene({ handle }: SceneComponentProps) {
         </button>
       </div>
 
-      {view === "find" ? (
-        <FindScreen onSelect={selectFromFind} />
+      {showKey ? (
+        <ul className="flex-1 space-y-1 overflow-y-auto px-4 pb-4">
+          {CAMPUS_PLACES.map((building) => (
+            <li key={building.id}>
+              <button
+                type="button"
+                onClick={() => selectFromKey(building)}
+                className="w-full border-b border-zinc-100 py-2 text-left font-medium text-[var(--luke-purple)]"
+              >
+                {building.name}
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div ref={containerRef} className="relative flex-1 overflow-hidden bg-zinc-50">
           {mapBox.width > 0 && (
@@ -120,21 +144,74 @@ export function MapScene({ handle }: SceneComponentProps) {
                 priority
               />
 
-              <MapOverlay selectedId={selectedId} kioskId={kioskId} />
+              {selected?.map.footprint && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 1 1"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                >
+                  <polygon
+                    points={selected.map.footprint.map(({ x, y }) => `${x},${y}`).join(" ")}
+                    fill="rgba(205, 0, 205, 0.24)"
+                    stroke="rgb(205, 0, 205)"
+                    strokeWidth="0.004"
+                  />
+                </svg>
+              )}
+
+              <Image
+                src="/map/markerTransparent.png"
+                alt="You are here"
+                width={30}
+                height={30}
+                style={{ left: `${kiosk.x * 100}%`, top: `${kiosk.y * 100}%` }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+              />
+
+              {selected && (
+                <span
+                  aria-hidden="true"
+                  // fill(205, 0, 205) in display_map() — the magenta selection dot.
+                  style={{
+                    left: `${selected.map.x * 100}%`,
+                    top: `${selected.map.y * 100}%`,
+                    background: "rgb(205, 0, 205)",
+                  }}
+                  className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow"
+                />
+              )}
             </div>
           )}
 
-          {selected ? (
-            <DetailCard
-              place={selected}
-              onClose={() => setSelectedId(null)}
-              onFindAnother={() => setView("find")}
-            />
-          ) : (
-            <div className="absolute inset-x-3 bottom-3 rounded-lg bg-[var(--luke-purple)]/95 p-3 text-center text-white shadow-lg">
-              <p className="text-sm">Touch a building to display</p>
-            </div>
-          )}
+          <div className="absolute inset-x-3 bottom-3 rounded-lg bg-[var(--luke-purple)]/95 p-3 text-center text-white shadow-lg">
+            {selected ? (
+              <p className="font-semibold text-[var(--luke-gold)]">
+                Currently displaying:
+                <br />
+                {selected.name}
+                {CAMPUS_PLACES.some(
+                  (place) => place.kind === "office" && place.withinBuildingId === selected.id,
+                ) && (
+                  <span className="mt-1 block text-sm font-normal text-white">
+                    Offices here:{" "}
+                    {CAMPUS_PLACES.filter(
+                      (place) =>
+                        place.kind === "office" && place.withinBuildingId === selected.id,
+                    )
+                      .map((place) => place.name)
+                      .join(", ")}
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p role={showTapHint ? "status" : undefined} className="text-sm">
+                {showTapHint
+                  ? "No place found there. Try tapping a building."
+                  : "Touch a building to display"}
+              </p>
+            )}
+          </div>
         </div>
       )}
     </SceneFrame>

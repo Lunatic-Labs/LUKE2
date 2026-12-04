@@ -33,6 +33,10 @@ to change a name, add an alias or add a place.
 | `entrances` | no | Doors visitors use, with exactly one `primary`. Leave it out until a place has one. Outdoor places (`venue`, `field`) don't need any: directions go to their `geo`. |
 | `photo` | no | Deferred; leave it out. |
 
+`map.footprint` is an optional ordered list of polygon vertices in the same
+0–1 image coordinates as `map.x` and `map.y`. It drives map tap hit-testing and
+the selected-place outline.
+
 The allowed values for `kind` and `category` are `PLACE_KINDS` and `PLACE_CATEGORIES` in `../buildings.ts`;
 add a new value there first.
 
@@ -80,6 +84,13 @@ Add an entry with `id`, `name`, `kind`, `category`, `aliases`, `map` and `geo`. 
 the marker's pixel position, and divide by the image size (4663 × 4800): a
 marker at pixel (922, 2404) is `{ "x": 0.19773, "y": 0.50083 }`. An office
 inside an existing building can reuse that building's position.
+
+To trace building outlines, run the app in development and open
+`/dev/map-footprints`. Choose a building and tap its outer corners in order,
+then save the outline. The page exports saved polygons as JSON keyed by place
+id; copy each array into that place's `map.footprint`. Vertices use map-image
+coordinates (0–1), not screen pixels. Production serves a not-found page for
+the tracing route.
 
 ## Rules
 

@@ -231,6 +231,29 @@ describe("validatePlaces", () => {
     ]);
   });
 
+  it("validates optional footprint vertices", () => {
+    const footprint = [
+      { x: 0.4, y: 0.4 },
+      { x: 0.6, y: 0.4 },
+      { x: 0.5, y: 0.6 },
+    ];
+    expect(validatePlaces([place({ map: { x: 0.5, y: 0.5, footprint } })])).toEqual([]);
+    expect(validatePlaces([place({ map: { x: 0.5, y: 0.5, footprint: [] } })])).toEqual([
+      '"test-hall": map footprint must have at least 3 points',
+    ]);
+    expect(
+      validatePlaces([
+        place({
+          map: {
+            x: 0.5,
+            y: 0.5,
+            footprint: [footprint[0], { x: 1.1, y: 0.5 }, footprint[2]],
+          },
+        }),
+      ]),
+    ).toEqual(['"test-hall": map footprint points must be numbers from 0 to 1']);
+  });
+
   it("rejects coordinates off campus, including lat and lng swapped", () => {
     expect(validatePlaces([place({ geo: { lat: 36.105, lng: -86.798 } })])).toEqual([]);
     for (const geo of [
