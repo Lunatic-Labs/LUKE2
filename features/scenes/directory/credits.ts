@@ -49,4 +49,17 @@ export const CREDITS_PAGES: CreditsPage[] = [
       { name: "Carlos Diaz", role: "Dev 1" },
     ],
   },
+  {
+    kind: "team",
+    title: "Fall Semester 2026",
+    members: [
+      { name: "Aaron Clendenin", role: "Team Lead" },
+      { name: "Beshoy Iskandar", role: "Developer" },
+      { name: "Timothy Chirkov", role: "Developer" },
+      { name: "Evan Hughes", role: "Developer"},
+      { name: "Connor O'Brien", role: "Developer"},
+      { name: "Ethan Silvera", role: "Developer"},
+      { name: "Christian Sorensen", role: "Developer"},
+    ],
+  },
 ];
