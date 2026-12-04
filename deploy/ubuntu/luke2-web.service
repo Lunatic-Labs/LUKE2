@@ -1,0 +1,34 @@
+[Unit]
+Description=L.U.K.E. 2 web app (Next.js standalone server)
+# The app serves localhost only and fetches nothing external at startup, so it
+# doesn't wait on network-online (flaky campus Wi-Fi would stall boot).
+After=network.target
+
+[Service]
+Type=simple
+User=lukeuser
+# setup.sh atomically points current at a completed standalone release.
+WorkingDirectory=/home/lukeuser/luke2/.releases/current
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+# Camera-scene photos, trivia scores, and the Video Player's videos live
+# outside the repo so rebuilds keep them (same treatment as the camera-pics /
+# trivia-scores volumes in docker-compose.yml)
+Environment=CAMERA_DIR=/home/lukeuser/luke2-data/camera-pics
+Environment=TRIVIA_SCORES_DIR=/home/lukeuser/luke2-data/trivia-scores
+Environment=VIDEOS_DIR=/home/lukeuser/luke2-data/videos
+ExecStart=/usr/bin/node server.js
+# Any exit, clean or not, brings the server back: the kiosk always needs it.
+Restart=always
+RestartSec=3
+
+# Hardening: app source is read-only to the service; only the photo and score
+# dirs are writable (videos are only read). ProtectHome must stay off "true"
+# because the app lives in /home.
+NoNewPrivileges=true
+ProtectHome=read-only
+ReadWritePaths=/home/lukeuser/luke2-data/camera-pics /home/lukeuser/luke2-data/trivia-scores
+
+[Install]
+WantedBy=multi-user.target

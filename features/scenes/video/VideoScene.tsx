@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SceneFrame } from "@/components/SceneFrame";
 import type { SceneComponentProps } from "@/features/kiosk/types";
 import { toKioskVideo, type KioskVideo } from "./videos";
+import { VideoProgress } from "./VideoProgress";
 import { wrapIndex } from "@/features/kiosk/wrapIndex";
 
 /**
@@ -11,7 +12,8 @@ import { wrapIndex } from "@/features/kiosk/wrapIndex";
  *
  * Ported from `src/luke_java/VideoScene.pde` (VideoPlayerScene.pde was an
  * unused stub). The playlist comes from /api/videos, which lists the files in
- * public/videos/, replacing upstream's readDir.pde. Keeps upstream's behaviour:
+ * VIDEOS_DIR (public/videos/ when unset), replacing upstream's readDir.pde, and
+ * each file is played from /api/videos/[name]. Keeps upstream's behaviour:
  * - previous video's thumbnail on top, current video in the middle, next on the bottom
  * - tap a thumbnail to switch videos (wrapping at the ends)
  * - tap the video to pause or play; a gold pause icon shows while paused
@@ -56,7 +58,7 @@ export function VideoScene({ handle }: SceneComponentProps) {
         <VideoPlayer videos={videos} handle={handle} />
       ) : (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-lg text-[#2B0A54]">
-          {videos === null ? "Loading videos…" : "No videos found. Add video files to public/videos."}
+          {videos === null ? "Loading videos…" : "No videos found. Add video files to the videos folder (VIDEOS_DIR, or public/videos)."}
         </div>
       )}
     </SceneFrame>
@@ -68,8 +70,9 @@ type VideoPlayerProps = {
   handle: Handle;
 };
 
+/** Served by app/api/videos/[name], since the videos live outside public/ on the kiosk. */
 function videoSrc(video: KioskVideo) {
-  return `/videos/${encodeURIComponent(video.file)}`;
+  return `/api/videos/${encodeURIComponent(video.file)}`;
 }
 
 function VideoPlayer({ videos, handle }: VideoPlayerProps) {
@@ -158,6 +161,7 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
             </span>
           ) : (
             // The key remounts the element on change, so each video starts from the beginning.
+          <>
             <video
               key={current.file}
               ref={videoRef}
@@ -173,6 +177,7 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
               }}
               className="h-full w-full object-contain"
             />
+          </>
           )}
 
           {!playing && !failed ? (
@@ -182,6 +187,17 @@ function VideoPlayer({ videos, handle }: VideoPlayerProps) {
             </span>
           ) : null}
         </button>
+
+          {!failed ? (
+          <VideoProgress
+            key={`progress-${current.file}`}
+            videoRef={videoRef}
+            onSeek={() => {
+              handle.reportActivity();
+              setAutoplaying(false);
+            }}
+          />
+        ) : null}
 
         <ThumbnailButton label="Next" video={next} direction="down" onClick={() => changeVideo(1)} />
       </div>
