@@ -25,6 +25,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
     "Cache-Control": "no-cache",
   };
 
+  if (request.method === "HEAD") {
+    return new Response(null, {
+      headers: { ...headers, "Content-Length": String(video.size) },
+    });
+  }
+
   const ifRange = request.headers.get("if-range");
   const canUseRange = ifRange === null || ifRange === headers["Last-Modified"];
   const range = parseRange(canUseRange ? request.headers.get("range") : null, video.size);
