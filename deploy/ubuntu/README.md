@@ -17,7 +17,7 @@ auth) stay unreachable from the network. The camera scene works because
 |---|---|
 | `setup.sh` | One-shot installer. `sudo ./setup.sh` for first setup, `sudo ./setup.sh refresh` to redeploy after code changes. |
 | `luke2-web.service` | System systemd unit: runs the standalone Next.js server as the `luke` user. |
-| `luke2-kiosk.service` | System systemd unit: runs **cage** (`-d`, so Escape can't close it) with Chromium `--kiosk` as its single app, on `/dev/tty7`, as the `kiosk` user. Waits for the web service first, restarts always. |
+| `luke2-kiosk.service` | System systemd unit: runs **cage** (`-d -s`) with `~/kiosk.sh` (Chrome `--kiosk`) as its single app, on `/dev/tty5`, as `lukeuser`. Starts after Plymouth and the web service, restarts always with no start limit. |
 
 ## Why cage
 
@@ -26,12 +26,13 @@ application — nothing else can ever appear on screen. Combined with the
 setup below, the ways in are closed one by one:
 
 - **No desktop / no GDM** — GDM is disabled; cage boots straight to the app.
-- **Escape can't exit** — cage runs with `-d`; killing the session requires root.
-- **No TTY logins** — getty is disabled on tty1–tty6; cage owns tty7.
+- **One admin console** — getty is disabled on tty1 and tty3–tty6; tty2 keeps
+  a password login for maintenance (there is no SSH yet). cage runs with `-s`
+  so Ctrl+Alt+F2 reaches it; cage owns tty5 (Ctrl+Alt+F5 returns to the kiosk).
 - **Browser has no chrome** — Chromium `--kiosk` shows only the page: no
   address bar, no new tabs, no settings.
-- **Session always comes back** — `Restart=always` on the kiosk unit and
-  `Restart=on-failure` on the web service.
+- **Session always comes back** — `Restart=always` on both units, and the
+  kiosk unit has `StartLimitIntervalSec=0` so systemd never gives up on it.
 - **No network exposure** — the server listens on 127.0.0.1 only.
 
 Out of scope (a determined attacker with physical access and time can still,
@@ -47,10 +48,10 @@ BIOS/UEFI boot password and disable USB boot.
 
 ## First setup
 
-From a checkout of this repo (the LUKE2 folder):
+From the checkout of this repo at `/home/lukeuser/luke2`:
 
 ```bash
-cd LUKE2
+cd ~/luke2
 sudo ./deploy/ubuntu/setup.sh
 sudo reboot
 ```
@@ -76,12 +77,12 @@ disabled).
 - `luke` — system user (no shell) that runs the server
 - `kiosk` — user (no admin rights) that runs the cage graphical session
 - systemd services `luke2-web` and `luke2-kiosk`, enabled at boot
-- Disabled: GDM, getty TTY logins
+- Disabled: GDM, getty TTY logins on every console but tty2
 
 ## Deploying updates
 
 ```bash
-cd LUKE2
+cd ~/luke2
 git pull
 sudo ./deploy/ubuntu/setup.sh refresh
 ```
@@ -102,7 +103,8 @@ sudo systemctl restart luke2-kiosk
 | Black screen, nothing launched | `journalctl -u luke2-kiosk -e` — look for cage seat/DRM errors |
 | Chromium crashed / wrong flags | `systemctl status luke2-kiosk` (it auto-restarts after 5s) |
 | Camera shows no preview | Check `--use-fake-ui-for-media-stream` is in the kiosk unit's `ExecStart`; verify the camera works outside Chromium; see "Camera permission" below |
-| Need admin access on the machine | SSH in, or reboot and hold Shift/Esc at GRUB to get single-user/recovery mode; re-enable a getty with `sudo systemctl unmask getty@tty1.service && sudo systemctl start getty@tty1` |
+| Need admin access on the machine | Press Ctrl+Alt+F2 and log in on tty2 (Ctrl+Alt+F5 returns to the kiosk). If that fails, reboot and hold Shift/Esc at GRUB for recovery mode, then `systemctl unmask getty@tty2.service autovt@tty2.service` |
+| Video Player is empty | Videos go in `/home/lukeuser/luke2-data/videos` (`VIDEOS_DIR`), not in the release; `setup.sh` copies over any it finds in `public/videos` |
 | Undo the kiosk entirely | `sudo systemctl disable --now luke2-kiosk && sudo systemctl enable gdm3` (if GDM was installed) |
 
 ## Camera permission

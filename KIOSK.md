@@ -70,7 +70,8 @@ All are under `app/api/` and reachable from the kiosk machine only.
 
 | Route | File | Does |
 | ----- | ---- | ---- |
-| `GET /api/videos` | [app/api/videos/route.ts](app/api/videos/route.ts) | Lists `public/videos/` as the Video Player's playlist. |
+| `GET /api/videos` | [app/api/videos/route.ts](app/api/videos/route.ts) | Lists `VIDEOS_DIR` (default `public/videos/`) as the Video Player's playlist. |
+| `GET /api/videos/[name]` | [app/api/videos/[name]/route.ts](app/api/videos/[name]/route.ts) | Streams one video, with byte ranges for seeking. |
 | `POST /api/photos` | [app/api/photos/route.ts](app/api/photos/route.ts) | Saves a JPEG from the camera scene (10 MB max). |
 | `GET /api/photos/[name]` | [app/api/photos/[name]/route.ts](app/api/photos/[name]/route.ts) | Serves one saved photo. |
 | `GET /api/gallery` | [app/api/gallery/route.ts](app/api/gallery/route.ts) | Lists `public/gallery/` plus saved camera photos. |
@@ -196,11 +197,13 @@ unknown `KioskId` logs a warning and falls back to `fields`.
 
 | Folder            | Used by        | Notes                                                                 |
 | ----------------- | -------------- | --------------------------------------------------------------------- |
-| `public/videos/`  | Video Player   | `.mp4`, `.webm`, `.m4v` or `.mov`. Played in file-name order.         |
+| `public/videos/`  | Video Player   | `.mp4`, `.webm`, `.m4v` or `.mov`. Played in file-name order. Set `VIDEOS_DIR` to use another folder. |
 | `public/gallery/` | Gallery        | `.jpg`, `.jpeg`, `.png`, `.gif` or `.webp`, shown in file-name order. |
 | `public/directory/` | Directory    | Staff portraits; see [public/directory/README.md](public/directory/README.md). |
 
-**Videos** aren't kept in Git, so copy them onto each machine. A one-character
+**Videos** aren't kept in Git, so copy them onto each machine. On the Ubuntu
+kiosk they live in `/home/lukeuser/luke2-data/videos` (`VIDEOS_DIR`), outside
+the build, so a redeploy doesn't copy them again. A one-character
 prefix such as `0_` or `Z_` controls play order and is dropped from the title.
 Titles for known files are in
 [features/scenes/video/videos.ts](features/scenes/video/videos.ts); any other
@@ -238,6 +241,6 @@ They are not written to disk.
 | Camera page says "Camera unavailable"          | Browser is on `localhost`/https; camera permission granted; no other app holds the webcam. |
 | Map shows the wrong building                   | `KioskId` in `options.txt`, and in Docker that the file is mounted (not a folder). |
 | Options changes have no effect                 | Docker created a folder at `data/options.txt`. Delete it, create the file, restart. |
-| Video Player is empty                          | `public/videos/` has supported files; in Docker, rebuild the image.   |
+| Video Player is empty                          | The videos folder (`VIDEOS_DIR`, or `public/videos/`) has supported files; in Docker, rebuild the image. |
 | A page shows an error and drops to the attract screen | One scene failed; the rest keep working. See `docker compose logs web`. |
 | Container won't start: port 3000 in use or "access permissions" | A leftover `npm run dev` still holds the port, or on Windows the port sits in an excluded range (`netsh interface ipv4 show excludedportrange protocol=tcp`). |

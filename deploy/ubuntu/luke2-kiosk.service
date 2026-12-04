@@ -2,6 +2,15 @@
 Description=L.U.K.E. 2 kiosk session (cage compositor running ~/kiosk.sh)
 Wants=luke2-web.service
 After=luke2-web.service
+# Start only once logins are allowed and Plymouth has let go of the screen
+# (it holds it through the disk-encryption prompt); the ordering cage's docs
+# recommend for running it as a boot service.
+After=systemd-user-sessions.service plymouth-quit-wait.service
+# cage takes over tty5, so no getty may run there.
+Conflicts=getty@tty5.service
+# Never give up restarting after repeated failures: a lobby kiosk has no one
+# around to reset the start limit.
+StartLimitIntervalSec=0
 
 [Service]
 # Run cage as a full boot session on tty5 — the text console reachable with
@@ -23,9 +32,11 @@ UtmpIdentifier=tty5
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/ >/dev/null && exit 0; sleep 1; done; echo "luke2 web service did not come up" >&2; exit 1'
 
 # kiosk.sh rotates the display (wlr-randr) and execs Chrome in kiosk mode.
-# -d: do NOT close cage when someone presses Escape — the only way out is
-# killing the service as root.
-ExecStart=/usr/bin/cage -d -- /home/lukeuser/kiosk.sh
+# -d: don't draw client-side decorations (title bars). It has nothing to do
+#     with keyboard exits.
+# -s: allow VT switching, so an admin can press Ctrl+Alt+F2 to reach the
+#     tty2 login console (setup.sh leaves a getty there for maintenance).
+ExecStart=/usr/bin/cage -d -s -- /home/lukeuser/kiosk.sh
 
 # If cage or Chrome dies for any reason, bring the whole session back.
 Restart=always
