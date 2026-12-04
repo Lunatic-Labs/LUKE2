@@ -34,12 +34,14 @@ function findCells() {
 }
 
 /**
- * The image path a cell or the enlarged view asks for. `next/image` rewrites
- * `src` to an optimizer URL (`/_next/image?url=<path>&w=…`), so read `url` back.
+ * The image path a cell or the enlarged view asks for. With `images.unoptimized`
+ * (next.config.ts) `next/image` uses the photo's own URL, made absolute; with
+ * optimization on it would be an optimizer URL (`/_next/image?url=<path>&w=…`),
+ * so read `url` back in that case.
  */
 function requestedPath(img: HTMLImageElement): string {
-  const src = img.getAttribute("src") ?? "";
-  return new URL(src, "http://localhost").searchParams.get("url") ?? src;
+  const url = new URL(img.getAttribute("src") ?? "", "http://localhost");
+  return url.searchParams.get("url") ?? url.pathname;
 }
 
 function cellPaths(cells: HTMLElement[]) {
@@ -179,24 +181,23 @@ describe("GalleryScene", () => {
       expect(cellPaths(await findCells())).toEqual(listing);
     });
 
-    it("requests grid images sized for a third (portrait) or fifth (landscape) of the screen", async () => {
+    it("loads grid images straight from the photo's URL, not resized", async () => {
       mockFetchResolving(["/gallery/a.jpg"]);
 
       renderGallery();
       const img = (await findCells())[0].querySelector("img")!;
 
-      expect(img).toHaveAttribute("sizes", "(orientation: landscape) 20vw, 33vw");
-      // A srcset lets the browser pick a small file for a small cell instead
-      // of downloading the full-resolution original for every thumbnail.
-      expect(img.getAttribute("srcset")).toMatch(/\d+w/);
+      // images.unoptimized (next.config.ts): the kiosk loads from localhost, so
+      // there is no resized srcset to pick from, only the original.
+      expect(img).not.toHaveAttribute("srcset");
+      expect(requestedPath(img)).toBe("/gallery/a.jpg");
     });
 
-    it("loads the enlarged view from the tapped photo's own URL, at a larger size", async () => {
+    it("loads the enlarged view from the tapped photo's own URL", async () => {
       jest.spyOn(Math, "random").mockReturnValue(0.999);
       await openFirstPhoto(["/gallery/a.jpg", "/gallery/b.jpg"]);
 
       expect(requestedPath(enlargedImg())).toBe("/gallery/a.jpg");
-      expect(enlargedImg()).toHaveAttribute("sizes", "85vw");
     });
   });
 

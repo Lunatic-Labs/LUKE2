@@ -12,7 +12,8 @@ import { wrapIndex } from "@/features/kiosk/wrapIndex";
  *
  * Ported from `src/luke_java/VideoScene.pde` (VideoPlayerScene.pde was an
  * unused stub). The playlist comes from /api/videos, which lists the files in
- * public/videos/, replacing upstream's readDir.pde. Keeps upstream's behaviour:
+ * VIDEOS_DIR (public/videos/ when unset), replacing upstream's readDir.pde, and
+ * each file is played from /api/videos/[name]. Keeps upstream's behaviour:
  * - previous video's thumbnail on top, current video in the middle, next on the bottom
  * - tap a thumbnail to switch videos (wrapping at the ends)
  * - tap the video to pause or play; a gold pause icon shows while paused
@@ -57,7 +58,7 @@ export function VideoScene({ handle }: SceneComponentProps) {
         <VideoPlayer videos={videos} handle={handle} />
       ) : (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-lg text-[#2B0A54]">
-          {videos === null ? "Loading videos…" : "No videos found. Add video files to public/videos."}
+          {videos === null ? "Loading videos…" : "No videos found. Add video files to the videos folder (VIDEOS_DIR, or public/videos)."}
         </div>
       )}
     </SceneFrame>
@@ -69,8 +70,9 @@ type VideoPlayerProps = {
   handle: Handle;
 };
 
+/** Served by app/api/videos/[name], since the videos live outside public/ on the kiosk. */
 function videoSrc(video: KioskVideo) {
-  return `/videos/${encodeURIComponent(video.file)}`;
+  return `/api/videos/${encodeURIComponent(video.file)}`;
 }
 
 function VideoPlayer({ videos, handle }: VideoPlayerProps) {

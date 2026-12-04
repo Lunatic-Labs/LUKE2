@@ -27,6 +27,8 @@ For the Ubuntu boot-to-kiosk setup (systemd services, the cage Wayland kiosk com
 
 `OPTIONS_FILE` (optional) sets where this machine's `options.txt` is read from; it defaults to `data/options.txt` relative to the working directory, which is gitignored. It's read when the page is served, so one build can run on every kiosk, and a missing file means the defaults in `features/kiosk/options.ts`.
 
+`VIDEOS_DIR` (optional) sets where `app/api/videos` lists the Video Player's videos and `app/api/videos/[name]` streams them from (with byte ranges, for seeking); it defaults to `public/videos`. The Ubuntu kiosk points it outside the release, at `~/luke2-data/videos`, so redeploys don't copy the videos. `features/scenes/video/video-store.ts` is server-only.
+
 `TRIVIA_SCORES_DIR` (optional) sets where `app/api/scores` keeps the trivia leaderboard, a `scores.csv` table of `tag,score` rows; it defaults to `data/trivia-scores` and is mounted as the `trivia-scores` volume in `docker-compose.yml`. `features/scenes/trivia/score-store.ts` is server-only, like `camera/photo-store.ts`.
 
 ## Architecture

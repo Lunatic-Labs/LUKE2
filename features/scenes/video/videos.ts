@@ -3,7 +3,7 @@
  */
 
 export type KioskVideo = {
-  /** File name inside public/videos/. */
+  /** File name inside the videos folder (VIDEOS_DIR, or public/videos/). */
   file: string;
   /** Shown above the video. */
   title: string;
