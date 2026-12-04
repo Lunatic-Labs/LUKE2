@@ -2,6 +2,9 @@
 Description=L.U.K.E. 2 kiosk session (cage compositor running ~/kiosk.sh)
 Wants=luke2-web.service
 After=luke2-web.service
+# Restart (and stop) along with the web service, e.g. on `setup.sh refresh`,
+# so Chrome never sits on a connection-error page after the server restarts.
+PartOf=luke2-web.service
 # Start only once logins are allowed and Plymouth has let go of the screen
 # (it holds it through the disk-encryption prompt); the ordering cage's docs
 # recommend for running it as a boot service.

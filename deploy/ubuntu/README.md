@@ -88,12 +88,13 @@ sudo ./deploy/ubuntu/setup.sh refresh
 ```
 
 `refresh` rebuilds, swaps in the new standalone bundle, and restarts the web
-service. It skips package/user/service setup. Chromium will show a
-connection error while the server restarts; bounce the browser:
+service. It skips package/user/service setup. The kiosk restarts along with
+the web service (`PartOf=luke2-web.service`), waits for the server to answer,
+and reopens the page by itself, so there's no need to restart it by hand.
 
-```bash
-sudo systemctl restart luke2-kiosk
-```
+Because `refresh` skips service setup, a change to the unit files (including
+the `PartOf=` line itself, the first time) only takes effect after a full
+`sudo ./deploy/ubuntu/setup.sh`.
 
 ## Troubleshooting
 
