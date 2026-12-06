@@ -161,6 +161,13 @@ This is how the kiosk runs today, until `setup.sh` is tested.
 
 ### Build
 
+**Before rebuilding an existing manual install:** stop the manual server and
+back up `~/luke2/.next/standalone/data/`, if it exists, to a location outside
+`~/luke2/.next/`. Migrate its `camera-pics/` and `trivia-scores/` contents to
+the corresponding `~/luke2-data/` directories, preserving any existing data
+there. Then use the persistent-data launch below or `setup.sh`; creating
+those directories and setting environment variables does not migrate files.
+
 ```bash
 cd ~/luke2
 npm ci            # first time, or after package.json changes
