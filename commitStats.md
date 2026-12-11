@@ -1,8 +1,8 @@
 # Commit Stats
 
 **Repository:** LUKE2  
-**Updated:** Tuesday, November 24, 2026 at 6:06 AM CST  
-**As of commit:** `73b5dcb` on `main`
+**Updated:** Friday, December 11, 2026 at 6:08 AM CST  
+**As of commit:** `fd815f6` on `main`
 
 Contributions by each student. Instructor-provided base code is excluded,
 and work done by AI coding agents (such as Copilot's coding agent) is credited
@@ -12,13 +12,14 @@ to the student who requested it.
 
 | Student | Email | Commits | Spec lines | Code lines | Lines added (all history) | PRs opened | PRs merged | PRs reviewed |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
-| TC | timoshka.chirkov@gmail.com | 47 | 0 | 5,508 (49.6%) | 6,649 (44.9%) | 9 | 7 | 1 |
-| AARON CLENDENIN | ajclendenin@mail.lipscomb.edu | 26 | 0 | 2,296 (20.7%) | 2,874 (19.4%) | 6 | 4 | 6 |
-| ChristianS-eng | cgsorensen1@mail.lipscomb.edu | 11 | 0 | 1,660 (14.9%) | 2,211 (14.9%) | 7 | 6 | 1 |
-| Evan Hughes | emhughes1@mail.lipscomb.edu | 18 | 0 | 1,394 (12.5%) | 1,732 (11.7%) | 4 | 4 | 25 |
-| Ethan Silvera | 89889069+Python029@users.noreply.github.com | 8 | 0 | 198 (1.8%) | 460 (3.1%) | 4 | 4 | 0 |
-| Connor O'Brien | cpobrien@mail.lipscomb.edu | 17 | 0 | 57 (0.5%) | 890 (6.0%) | 5 | 2 | 1 |
-| **Total** | | **127** | **0** | **11,113** | **14,816** | **35** | **27** | **34** |
+| TC | timoshka.chirkov@gmail.com | 62 | 0 | 7,995 (52.4%) | 9,511 (48.4%) | 9 | 9 | 1 |
+| AARON CLENDENIN | ajclendenin@mail.lipscomb.edu | 27 | 0 | 2,396 (15.7%) | 3,032 (15.4%) | 6 | 5 | 6 |
+| ChristianS-eng | cgsorensen1@mail.lipscomb.edu | 13 | 0 | 1,823 (11.9%) | 2,400 (12.2%) | 8 | 7 | 1 |
+| Evan Hughes | emhughes1@mail.lipscomb.edu | 20 | 0 | 1,334 (8.7%) | 1,732 (8.8%) | 4 | 4 | 32 |
+| Beshoy Iskandar | boiskandar@mail.lipscomb.edu | 8 | 0 | 1,158 (7.6%) | 1,175 (6.0%) | 2 | 2 | 0 |
+| Ethan Silvera | 89889069+Python029@users.noreply.github.com | 13 | 0 | 503 (3.3%) | 904 (4.6%) | 5 | 5 | 0 |
+| Connor O'Brien | cpobrien@mail.lipscomb.edu | 17 | 0 | 57 (0.4%) | 890 (4.5%) | 6 | 2 | 3 |
+| **Total** | | **160** | **0** | **15,266** | **19,644** | **40** | **34** | **43** |
 
 ## Features
 
